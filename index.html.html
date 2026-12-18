@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binance Global Volume &amp; Accumulation Radar V1.0</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151a24;
+      --card-inner: #0e121a;
+      --border: #252d3d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f0b90b;
+      --green: #0ecb81;
+      --red: #f6465d;
+      --cyan: #06b6d4;
+      --purple: #a855f7;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 980px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 {
+      font-size: 1.22rem;
+      margin: 0;
+      color: var(--gold);
+      line-height: 1.25;
+    }
+    .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .pill-btn {
+      cursor: pointer;
+      color: var(--gold);
+      border-color: rgba(240, 185, 11, 0.35);
+      background: rgba(240, 185, 11, 0.08);
+    }
+    .pill-btn:hover { background: rgba(240, 185, 11, 0.16); }
+    .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .controls {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    @media (min-width: 720px) {
+      .controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .full-width { grid-column: 1 / -1; }
+    label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    select, input {
+      background: var(--card-inner);
+      color: var(--text);
+      border: 1px solid #334155;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      width: 100%;
+      min-width: 0;
+    }
+    .mode-note {
+      grid-column: 1 / -1;
+      font-size: 0.76rem;
+      color: #fde68a;
+      background: rgba(240, 185, 11, 0.10);
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(240, 185, 11, 0.28);
+      line-height: 1.45;
+    }
+    button.primary-btn {
+      grid-column: 1 / -1;
+      background: linear-gradient(90deg, #f0b90b, #f59e0b);
+      color: #0b0e14;
+      font-weight: 800;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+    }
+    button.primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .scan-tools {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-items: end;
+      margin: 8px 0 10px;
+    }
+    @media (min-width: 720px) {
+      .scan-tools { grid-template-columns: auto 115px 115px 1fr auto; }
+    }
+    .scan-tools button {
+      background: #222a38;
+      color: var(--text);
+      border: 1px solid #3b465b;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      width: 100%;
+    }
+    .scan-tools button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tool-field { display: flex; flex-direction: column; min-width: 0; }
+    .tool-field label { margin-bottom: 4px; font-size: 0.7rem; }
+    .progress-wrap {
+      height: 7px;
+      background: #1e2533;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 7px 0 12px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f0b90b, #0ecb81);
+      transition: width 0.2s;
+    }
+    #status {
+      font-size: 0.82rem;
+      color: var(--gold);
+      margin-bottom: 10px;
+      text-align: center;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--muted);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card.akumulasi { border-left-color: var(--purple); box-shadow: 0 4px 18px rgba(168, 85, 247, 0.14); }
+    .card.sniper { border-left-color: var(--green); box-shadow: 0 4px 16px rgba(14, 203, 129, 0.12); }
+    .card.watch { border-left-color: var(--gold); }
+    .card.danger { border-left-color: var(--red); }
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .pair { font-weight: 800; font-size: 1.05rem; }
+    .badge {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: #2b3446;
+      color: var(--text);
+      text-align: right;
+    }
+    .badge.akumulasi { background: rgba(168, 85, 247, 0.25); color: #e9d5ff; }
+    .badge.sniper { background: rgba(14, 203, 129, 0.18); color: var(--green); }
+    .badge.watch { background: rgba(240, 185, 11, 0.18); color: var(--gold); }
+    .badge.danger { background: rgba(246, 70, 93, 0.2); color: #fda4af; }
+    .price-line {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .price-line b { color: var(--text); }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .tag {
+      font-size: 0.68rem;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--card-inner);
+      color: var(--cyan);
+      border: 1px solid #1e3a5f;
+      font-weight: 600;
+    }
+    .tag.gold { color: #fde68a; border-color: #785a10; background: rgba(240, 185, 11, 0.12); }
+    .tag.accum { color: #e9d5ff; border-color: #6b21a8; background: rgba(168, 85, 247, 0.15); }
+    .tag.ok { color: #6ee7b7; border-color: #065f46; background: rgba(14, 203, 129, 0.12); }
+    .tag.warn { color: #fca5a5; border-color: #7f1d1d; background: rgba(246, 70, 93, 0.14); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--card-inner);
+      padding: 9px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .metrics span b {
+      color: var(--text);
+      display: block;
+      font-size: 0.79rem;
+      margin-top: 2px;
+    }
+    .actions { display: flex; gap: 8px; }
+    .btn-link {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      font-size: 0.78rem;
+      padding: 8px;
+      border-radius: 8px;
+      background: #222a38;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .btn-link:hover { background: #2f3a4f; }
+    @media (max-width: 599px) {
+      body { padding: 12px; }
+      .scan-tools .tool-cat { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>Binance Global Radar V1.0</h1>
+      <div class="sub">100% Native Binance (<code>data-api.binance.vision</code>) &bull; Tanpa Proxy &bull; Quote Volume USDT + Taker Buy + Order Book</div>
+    </div>
+    <div class="pills">
+      <div id="btcPill" class="pill">BTC/USDT: memuat...</div>
+      <div id="pairCountPill" class="pill">Pair Aktif: -</div>
+      <button id="refreshBtcBtn" type="button" class="pill pill-btn" onclick="refreshHeaderMarket()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="control-group full-width">
+      <label for="mode">Mode Radar</label>
+      <select id="mode" onchange="onModeChange()">
+        <option value="accum" selected>🔥 Early Accumulation (15M + 1H + 4H + 1D)</option>
+        <option value="spike">⚡ Spike / Scalping Radar (5M + 15M + Taker Buy)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="minVolM">Min. Volume 24H (Juta USDT)</label>
+      <input type="number" id="minVolM" value="10" step="1" min="0" />
+    </div>
+    <div class="control-group">
+      <label for="minCandleK">Min. Vol/Candle (Ribu USDT)</label>
+      <input type="number" id="minCandleK" value="50" step="10" min="0" />
+    </div>
+    <div class="control-group">
+      <label for="minChg">Min. Kenaikan 24H (%)</label>
+      <input type="number" id="minChg" value="-4.0" step="0.5" />
+    </div>
+    <div class="control-group">
+      <label for="maxChg">Max. Kenaikan 24H (%)</label>
+      <input type="number" id="maxChg" value="10.0" step="1" />
+    </div>
+    <div class="control-group full-width">
+      <label for="candidateSort">Urutan Prioritas Kandidat (sebelum dipotong Maks. Kandidat)</label>
+      <select id="candidateSort">
+        <option value="top_vol" selected>💧 Top Volume 24H (Paling Likuid Dulu)</option>
+        <option value="mid_small">🌱 Small/Mid Cap (Vol Terkecil Dulu — Early Mover)</option>
+        <option value="flat_base">😴 Harga Paling Flat / Konsolidasi (Dekat 0%)</option>
+      </select>
+    </div>
+    <div id="modeNote" class="mode-note"></div>
+    <button id="scanBtn" class="primary-btn" onclick="startBinanceScan()">🔥 PINDAI BINANCE RADAR</button>
+  </div>
+
+  <div class="scan-tools">
+    <button id="stopBtn" type="button" onclick="stopScan()" disabled>■ Stop Scan</button>
+    <div class="tool-field">
+      <label for="scanDelay">Jeda (ms)</label>
+      <input id="scanDelay" type="number" min="40" step="20" value="120" />
+    </div>
+    <div class="tool-field">
+      <label for="maxCandidates">Maks. kandidat</label>
+      <input id="maxCandidates" type="number" min="10" max="200" step="10" value="50" />
+    </div>
+    <div class="tool-field tool-cat">
+      <label for="categoryFilter">Kategori Hasil</label>
+      <select id="categoryFilter" onchange="renderFiltered()">
+        <option value="ALL">Semua hasil</option>
+        <option value="ACCUMULATION WATCH">Accumulation Watch</option>
+        <option value="POSSIBLE ABSORPTION">Possible Absorption</option>
+        <option value="MOMENTUM SPIKE">Momentum Spike</option>
+        <option value="EARLY ALERT">Early Alert</option>
+        <option value="VOLUME BUILDUP">Volume Buildup</option>
+        <option value="EXTENDED — JANGAN KEJAR">Extended</option>
+        <option value="SELL PRESSURE — WASPADA DISTRIBUSI">Sell Pressure</option>
+      </select>
+    </div>
+    <button type="button" onclick="exportCsv()">Ekspor CSV</button>
+  </div>
+
+  <div class="progress-wrap"><div id="scanProgress" class="progress-bar"></div></div>
+  <div id="status">Siap memindai Binance Spot USDT secara langsung (tanpa proxy).</div>
+  <div class="sub" style="margin:0 0 12px;line-height:1.45">Catatan: semua metrik memakai <b>closed candles</b>, <b>quote volume USDT aktual</b>, dan <b>Taker Buy Ratio</b> asli Binance. Cek order book top-10 berjalan dengan antrean maks 4 paralel agar cepat &amp; aman dari limit API. Lonjakan volume adalah pemicu pantau, bukan jaminan harga pasti naik.</div>
+  <div id="results" class="grid"></div>
+
+<script>
+const BINANCE_BASE = "https://data-api.binance.vision/api/v3";
+const STABLE_BASES = new Set([
+  "USDT","USDC","FDUSD","TUSD","BUSD","USDP","DAI","USDE","USD1","XUSD","PYUSD","RLUSD",
+  "EUR","EURI","AEUR","GBP","BIDR","IDRT","TRY","BRL","ARS","PLN","RON","CZK","MXN","COP","ZAR","JPY"
+]);
+const LEVERAGED_RE = /(UP|DOWN|BULL|BEAR)$/;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+let lastResults = [];
+let scanRunning = false;
+let currentAbort = null;
+let cachedSymbols = { ts: 0, set: null };
+let cachedBtcChg = null;
+
+function scanSignal() { return currentAbort ? currentAbort.signal : null; }
+
+window.addEventListener("DOMContentLoaded", () => {
+  onModeChange();
+  refreshHeaderMarket();
+  setInterval(() => {
+    if (!document.hidden && !scanRunning) refreshHeaderMarket();
+  }, 60000);
+});
+
+function onModeChange() {
+  const mode = document.getElementById("mode").value;
+  const note = document.getElementById("modeNote");
+  const minVol = document.getElementById("minVolM");
+  const minCandle = document.getElementById("minCandleK");
+  const minChg = document.getElementById("minChg");
+  const maxChg = document.getElementById("maxChg");
+  const btn = document.getElementById("scanBtn");
+  if (mode === "spike") {
+    minVol.value = "20"; minCandle.value = "100"; minChg.value = "-2.0"; maxChg.value = "25.0";
+    note.innerHTML = "⚡ <b>Mode Spike / Scalping (5M + 15M):</b> Memburu lonjakan <b>RVOL ≥ 2x</b>, <b>Taker Buy Ratio</b> agresif, dan likuiditas order book tebal di Binance Spot USDT.";
+    btn.textContent = "⚡ PINDAI SPIKE 5M / 15M";
+  } else {
+    minVol.value = "10"; minCandle.value = "50"; minChg.value = "-4.0"; maxChg.value = "10.0";
+    note.innerHTML = "🔥 <b>Mode Early Accumulation (15M + 1H + 4H + 1D):</b> 1D sebagai konteks, pemicu pada 15M/1H/4H (<b>RVOL ≥ 2x</b>). Menggabungkan <b>Taker Buy</b>, <b>RVOL 3b</b>, <b>Wick Serap</b>, <b>Higher Low</b>, <b>OBV</b>, dan <b>Spread/Depth Top-10</b>.";
+    btn.textContent = "🔥 PINDAI BINANCE RADAR";
+  }
+}
+
+function formatUSDT(n) {
+  if (!Number.isFinite(n)) return "-";
+  if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+  return "$" + n.toFixed(0);
+}
+
+function formatPrice(n) {
+  if (!Number.isFinite(n)) return "-";
+  if (n >= 1000) return "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (n >= 1) return "$" + n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  if (n >= 0.01) return "$" + n.toFixed(5);
+  return "$" + n.toFixed(8);
+}
+
+function getIntervalMs(tf) {
+  return { "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 }[tf] || 900000;
+}
+
+async function fetchJson(url, timeoutMs = 4500, externalSignal = null) {
+  const sig = externalSignal || scanSignal();
+  if (sig && sig.aborted) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const onAbort = () => ctrl.abort();
+  if (sig) sig.addEventListener("abort", onAbort, { once: true });
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    if (sig) sig.removeEventListener("abort", onAbort);
+  }
+}
+
+async function runWithConcurrency(items, limit, taskFn, delayMs = 0) {
+  if (!items.length) return;
+  let nextIdx = 0;
+  const count = Math.max(1, Math.min(limit, items.length));
+  await Promise.all(Array.from({ length: count }, async () => {
+    while (true) {
+      if (scanSignal()?.aborted) return;
+      const i = nextIdx++;
+      if (i >= items.length) return;
+      await taskFn(items[i], i);
+      if (delayMs > 0 && !scanSignal()?.aborted) await sleep(delayMs);
+    }
+  }));
+}
+
+async function getValidUsdtSymbols() {
+  if (cachedSymbols.set && (Date.now() - cachedSymbols.ts) < 600000) return cachedSymbols.set;
+  const data = await fetchJson(`${BINANCE_BASE}/exchangeInfo?permissions=SPOT`, 6000, scanSignal());
+  const set = new Set();
+  if (data && Array.isArray(data.symbols)) {
+    for (const sym of data.symbols) {
+      if (sym.quoteAsset !== "USDT" || sym.status !== "TRADING") continue;
+      const base = String(sym.baseAsset || "").toUpperCase();
+      if (!base || STABLE_BASES.has(base) || LEVERAGED_RE.test(base)) continue;
+      set.add(sym.symbol.toUpperCase());
+    }
+  }
+  if (set.size > 0) cachedSymbols = { ts: Date.now(), set };
+  return set;
+}
+
+async function refreshHeaderMarket() {
+  const btn = document.getElementById("refreshBtcBtn");
+  const btcEl = document.getElementById("btcPill");
+  const cntEl = document.getElementById("pairCountPill");
+  if (btn) btn.disabled = true;
+  try {
+    const [btcTicker, validSet] = await Promise.all([
+      fetchJson(`${BINANCE_BASE}/ticker/24hr?symbol=BTCUSDT`, 4000, null),
+      getValidUsdtSymbols()
+    ]);
+    if (btcTicker && btcTicker.lastPrice) {
+      const p = parseFloat(btcTicker.lastPrice);
+      const chg = parseFloat(btcTicker.priceChangePercent);
+      cachedBtcChg = Number.isFinite(chg) ? chg : null;
+      if (btcEl) {
+        btcEl.textContent = `BTC/USDT: ${formatPrice(p)} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)`;
+        btcEl.style.color = chg >= 0 ? "var(--green)" : "var(--red)";
+      }
+    }
+    if (cntEl && validSet.size > 0) cntEl.textContent = `Pair USDT: ${validSet.size}`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function calcRSI(closes, period = 14) {
+  if (!closes || closes.length <= period) return null;
+  let g = 0, l = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d >= 0) g += d; else l -= d;
+  }
+  let ag = g / period, al = l / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    ag = (ag * (period - 1) + (d > 0 ? d : 0)) / period;
+    al = (al * (period - 1) + (d < 0 ? -d : 0)) / period;
+  }
+  return al === 0 ? 100 : 100 - (100 / (1 + ag / al));
+}
+
+function calcOBVRising(candles, lookback = 14) {
+  if (!candles || candles.length < lookback + 2) return false;
+  const obv = [0];
+  for (let i = 1; i < candles.length; i++) {
+    const prev = obv[obv.length - 1];
+    if (candles[i].c > candles[i - 1].c) obv.push(prev + candles[i].qv);
+    else if (candles[i].c < candles[i - 1].c) obv.push(prev - candles[i].qv);
+    else obv.push(prev);
+  }
+  const rec = obv.slice(-lookback);
+  const n = rec.length;
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (let i = 0; i < n; i++) { sx += i; sy += rec[i]; sxy += i * rec[i]; sxx += i * i; }
+  const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  const half = Math.floor(n / 2);
+  const h1 = rec.slice(0, half).reduce((a, b) => a + b, 0) / half;
+  const h2 = rec.slice(half).reduce((a, b) => a + b, 0) / (n - half);
+  return slope > 0 && h2 > h1;
+}
+
+function detectHigherLow(candles, lookback = 40) {
+  const slice = candles.slice(-lookback);
+  if (slice.length < 10) return false;
+  const pivots = [];
+  for (let i = 2; i < slice.length - 2; i++) {
+    const cur = slice[i].l;
+    if (slice[i - 2].l > cur && slice[i - 1].l > cur && slice[i + 1].l > cur && slice[i + 2].l > cur) {
+      pivots.push({ i, low: cur });
+    }
+  }
+  if (pivots.length < 2) return false;
+  const lastP = pivots[pivots.length - 1];
+  for (let k = pivots.length - 2; k >= 0; k--) {
+    if (lastP.i - pivots[k].i >= 3) {
+      return lastP.low > pivots[k].low && slice[slice.length - 1].c > lastP.low;
+    }
+  }
+  return false;
+}
+
+async function fetchBinanceTf(symbol, tf) {
+  const limit = tf === "5m" ? 120 : 100;
+  const raw = await fetchJson(`${BINANCE_BASE}/klines?symbol=${symbol}&interval=${tf}&limit=${limit}`, 4000, scanSignal());
+  if (!Array.isArray(raw) || raw.length < 26) return null;
+  const intervalMs = getIntervalMs(tf);
+  const now = Date.now();
+  const parsed = [];
+  for (const k of raw) {
+    const t = parseFloat(k[0]), o = parseFloat(k[1]), h = parseFloat(k[2]), l = parseFloat(k[3]), c = parseFloat(k[4]);
+    const v = parseFloat(k[5]), qv = parseFloat(k[7]), tbv = parseFloat(k[9]);
+    if (!Number.isFinite(t) || !Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(c) || !Number.isFinite(qv) || qv < 0) continue;
+    parsed.push({ t, o, h, l, c, v, qv, tbv: Number.isFinite(tbv) ? tbv : null });
+  }
+  if (parsed.length < 26) return null;
+  const lastRaw = parsed[parsed.length - 1];
+  const closed = (lastRaw.t + intervalMs > now) ? parsed.slice(0, -1) : parsed;
+  if (closed.length < 24) return null;
+  const last = closed[closed.length - 1];
+  const prev20 = closed.slice(-21, -1);
+  const avgQv = prev20.reduce((a, x) => a + x.qv, 0) / 20;
+  if (avgQv <= 0) return null;
+  const rvol = last.qv / avgQv;
+  const last3 = closed.slice(-3);
+  const rvol3 = (last3.reduce((a, x) => a + x.qv, 0) / 3) / avgQv;
+  const chgPct = ((last.c / closed[closed.length - 2].c) - 1) * 100;
+  const range = Math.max(1e-12, last.h - last.l);
+  const closePos = (last.c - last.l) / range;
+  const lowerWick = Math.min(last.o, last.c) - last.l;
+  const wickAbsorb = (lowerWick / range) >= 0.40 && closePos >= 0.55;
+  const priorHigh = Math.max(...prev20.map(x => x.h));
+  const priorLow = Math.min(...prev20.map(x => x.l));
+  const held = last.c >= priorLow * 0.995;
+  const breakout = last.c > priorHigh;
+
+  const extLookback = tf === "5m" ? 60 : tf === "15m" ? 60 : tf === "1h" ? 48 : tf === "4h" ? 30 : 20;
+  const extSlice = closed.slice(-(extLookback + 1), -1);
+  const extLow = extSlice.length ? Math.min(...extSlice.map(x => x.l)) : priorLow;
+  const extended = chgPct > 8 || (extLow > 0 && ((last.c / extLow) - 1) * 100 > 25);
+
+  const takerBuyPct = (last.tbv !== null && last.v > 0) ? (last.tbv / last.v) * 100 : null;
+  const l5 = closed.slice(-5);
+  let takerBuyPct5 = null;
+  if (l5.length === 5 && l5.every(x => x.tbv !== null && x.v > 0)) {
+    const sv = l5.reduce((a, x) => a + x.v, 0);
+    const st = l5.reduce((a, x) => a + x.tbv, 0);
+    takerBuyPct5 = sv > 0 ? (st / sv) * 100 : null;
+  }
+
+  const spike = rvol >= 2.0;
+  let response = "NORMAL";
+  if (spike && chgPct >= 0.6 && closePos >= 0.60) response = "BUY PRESSURE";
+  else if (spike && chgPct <= -1.0 && closePos < 0.45) response = "SELL PRESSURE";
+  else if (spike && held && (Math.abs(chgPct) < 0.8 || wickAbsorb)) response = "POSSIBLE ABSORPTION";
+  else if (spike && breakout) response = "BUY PRESSURE";
+
+  if (spike && takerBuyPct !== null) {
+    if (takerBuyPct <= 40 && chgPct <= -0.3) response = "SELL PRESSURE";
+    else if (takerBuyPct >= 55 && held && Math.abs(chgPct) < 0.8) response = "POSSIBLE ABSORPTION";
+    else if (takerBuyPct >= 55 && chgPct >= 0.4 && closePos >= 0.55) response = "BUY PRESSURE";
+  }
+
+  return {
+    tf, valid: true, rvol, rvol3, qv: last.qv, chgPct, close: last.c, time: last.t,
+    spike, response, extended, held, breakout, wickAbsorb,
+    takerBuyPct, takerBuyPct5,
+    higherLow: detectHigherLow(closed),
+    obvRising: calcOBVRising(closed),
+    rsi: calcRSI(closed.map(x => x.c), 14)
+  };
+}
+
+function scoreCoin(tfMap, mode, minCandleUsdt, btcChg) {
+  const triggerTfs = mode === "spike" ? ["5m", "15m"] : ["15m", "1h", "4h"];
+  const allTfs = mode === "spike" ? ["5m", "15m"] : ["15m", "1h", "4h", "1d"];
+  const valid = allTfs.filter(t => tfMap[t]);
+  if (!valid.length) return null;
+
+  const explosions = triggerTfs.filter(t => tfMap[t] && tfMap[t].spike && tfMap[t].qv >= minCandleUsdt);
+  if (!explosions.length) return null;
+
+  const strongestTf = explosions.slice().sort((a, b) => tfMap[b].qv - tfMap[a].qv)[0];
+  const maxRvol = Math.max(...explosions.map(t => tfMap[t].rvol));
+  const maxQv = Math.max(...explosions.map(t => tfMap[t].qv));
+  const hasBuildup = explosions.some(t => tfMap[t].rvol3 >= 1.4);
+
+  const volScore = Math.min(40, 22 + Math.min(18, Math.max(0, (maxRvol - 2) * 5)) + (hasBuildup ? 4 : 0));
+  const mtfScore = Math.min(20, explosions.length * 8 + triggerTfs.filter(t => tfMap[t] && tfMap[t].rvol >= 1.3).length * 2);
+  const respScore = Math.max(0, Math.min(20, triggerTfs.filter(t => tfMap[t]).reduce((n, t) => {
+    const x = tfMap[t];
+    let pts = x.response === "BUY PRESSURE" ? 7 : x.response === "POSSIBLE ABSORPTION" ? 6 : x.response === "SELL PRESSURE" ? -8 : 0;
+    if (x.spike && x.takerBuyPct !== null) {
+      if (x.takerBuyPct >= 55 && x.response !== "SELL PRESSURE") pts += 2;
+      else if (x.takerBuyPct <= 40) pts -= 2;
+    }
+    return n + pts;
+  }, 0)));
+  const structScore = Math.min(15, triggerTfs.filter(t => tfMap[t]).reduce((n, t) => n + (tfMap[t].higherLow ? 5 : 0) + (tfMap[t].obvRising ? 3 : 0), 0));
+  const btcScore = btcChg === null ? 2 : (btcChg > -2 ? 5 : btcChg > -5 ? 2 : 0);
+
+  const volActivityScore = Math.round(volScore + mtfScore);
+  const accumScore = Math.round(respScore + structScore);
+  const trendBtcScore = Math.round(btcScore);
+  let score = Math.max(0, Math.min(100, volActivityScore + accumScore + trendBtcScore));
+
+  const hasSell = triggerTfs.some(t => tfMap[t] && tfMap[t].response === "SELL PRESSURE");
+  const hasExtended = (mode === "spike" ? ["15m"] : ["1h", "4h", "1d"]).some(t => tfMap[t] && tfMap[t].extended);
+  const hasEarly = (mode === "spike" ? ["5m", "15m"] : ["15m", "1h"]).some(t => tfMap[t] && tfMap[t].spike && tfMap[t].qv >= minCandleUsdt);
+  const repeated = explosions.length >= 2;
+  const distRisk = hasSell ? "TINGGI" : (hasExtended ? "SEDANG" : "RENDAH");
+
+  let classification = "EARLY ALERT";
+  let rankPenalty = 0;
+  if (hasSell) {
+    classification = "SELL PRESSURE — WASPADA DISTRIBUSI";
+    score = Math.min(score, 40);
+    rankPenalty = 30000;
+  } else if (hasExtended && hasEarly) {
+    classification = "EXTENDED — JANGAN KEJAR";
+    score = Math.min(score, 55);
+    rankPenalty = 15000;
+  } else if (mode === "spike" && hasEarly && tfMap[strongestTf].response === "BUY PRESSURE") {
+    classification = "MOMENTUM SPIKE";
+  } else if (hasEarly && repeated && (valid.some(t => tfMap[t].higherLow) || valid.some(t => tfMap[t].obvRising))) {
+    classification = "ACCUMULATION WATCH";
+  } else if (hasEarly && valid.some(t => tfMap[t].response === "POSSIBLE ABSORPTION")) {
+    classification = "POSSIBLE ABSORPTION";
+  } else if (repeated) {
+    classification = "VOLUME BUILDUP";
+  }
+
+  return {
+    score, volActivityScore, accumScore, trendBtcScore, distRisk, rankPenalty,
+    classification, explosions, strongestTf, maxRvol, maxQv, obNote: null,
+    sortScore: score * 1000 + maxRvol * 10 + Math.log10(1 + maxQv) - rankPenalty
+  };
+}
+
+async function fetchOrderBook(symbol) {
+  const d = await fetchJson(`${BINANCE_BASE}/depth?symbol=${symbol}&limit=10`, 3500, scanSignal());
+  if (!d || !Array.isArray(d.bids) || !Array.isArray(d.asks) || !d.bids.length || !d.asks.length) return null;
+  const bid = parseFloat(d.bids[0][0]), ask = parseFloat(d.asks[0][0]);
+  if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask <= 0 || ask < bid) return null;
+  const spreadPct = ((ask - bid) / ask) * 100;
+  const sumUsd = (rows) => rows.reduce((a, r) => a + (parseFloat(r[0]) * parseFloat(r[1]) || 0), 0);
+  const bidUsd = sumUsd(d.bids), askUsd = sumUsd(d.asks);
+  return { spreadPct, bidUsd, askUsd, baRatio: askUsd > 0 ? bidUsd / askUsd : null };
+}
+
+function stopScan() {
+  if (currentAbort) currentAbort.abort();
+}
+
+function renderFiltered() {
+  const el = document.getElementById("results");
+  const filter = document.getElementById("categoryFilter").value;
+  if (!lastResults.length) {
+    el.innerHTML = '<div class="mode-note" style="text-align:center;">Belum ada kandidat yang lolos filter &amp; RVOL ≥ 2x saat ini. Coba longgarkan volume atau rentang 24H.</div>';
+    return;
+  }
+  const items = filter === "ALL" ? lastResults : lastResults.filter(x => x.res.classification === filter);
+  if (!items.length) {
+    el.innerHTML = '<div class="mode-note" style="text-align:center;">Tidak ada hasil pada kategori ini.</div>';
+    return;
+  }
+  el.innerHTML = items.map(item => {
+    const r = item.res;
+    const s = item.tfMap[r.strongestTf];
+    const cls = r.classification.includes("ACCUMULATION") ? "akumulasi"
+      : r.classification.includes("SELL PRESSURE") ? "danger"
+      : (r.classification.includes("MOMENTUM") || r.classification.includes("VOLUME BUILDUP")) ? "sniper" : "watch";
+    const chgColor = item.chg24 >= 0 ? "var(--green)" : "var(--red)";
+    const ob = item.ob;
+    const obTag = !ob ? '<span class="tag gold">OB: N/A</span>'
+      : ob.spreadPct > 0.5 ? `<span class="tag warn">⚠ Spread ${ob.spreadPct.toFixed(2)}% (-10)</span>`
+      : `<span class="tag ok">Spread ${ob.spreadPct.toFixed(3)}%</span>`;
+    const tbTag = s && s.takerBuyPct !== null
+      ? `<span class="tag ${s.takerBuyPct >= 55 ? "ok" : s.takerBuyPct <= 40 ? "warn" : ""}">Taker Buy ${r.strongestTf.toUpperCase()}: ${s.takerBuyPct.toFixed(1)}%${s.takerBuyPct5 !== null ? ` (5b: ${s.takerBuyPct5.toFixed(0)}%)` : ""}</span>`
+      : "";
+    const tfsOrder = item.mode === "spike" ? ["5m", "15m"] : ["15m", "1h", "4h", "1d"];
+    const tfCells = tfsOrder.map(tf => {
+      const x = item.tfMap[tf];
+      const lbl = tf === "1d" ? "1D CONTEXT" : tf.toUpperCase();
+      return `<span>${lbl}<b>${x ? `${x.rvol.toFixed(2)}x · ${formatUSDT(x.qv)}` : "-"}</b></span>`;
+    }).join("");
+    const rsiTf = item.tfMap["15m"] ? "15m" : r.strongestTf;
+    const rsiVal = item.tfMap[rsiTf]?.rsi;
+    const base = item.symbol.replace(/USDT$/, "");
+    const binUrl = `https://www.binance.com/en/trade/${base}_USDT?type=spot`;
+    const tvUrl = `https://www.tradingview.com/chart/?symbol=BINANCE:${item.symbol}`;
+    return `<div class="card ${cls}">
+      <div>
+        <div class="row-top">
+          <div class="pair">${base}/USDT</div>
+          <div class="badge ${cls}">${r.classification}</div>
+        </div>
+        <div class="price-line">Harga: <b>${formatPrice(item.price)}</b> &bull; 24H: <b style="color:${chgColor}">${item.chg24 >= 0 ? "+" : ""}${item.chg24.toFixed(2)}%</b></div>
+        <div class="tags">
+          <span class="tag accum">SCORE ${r.score}/100</span>
+          <span class="tag">Vol ${r.volActivityScore} · Acc ${r.accumScore} · BTC ${r.trendBtcScore} · Risk ${r.distRisk}</span>
+          <span class="tag ok">Ledakan: ${r.explosions.map(t => `${t.toUpperCase()} ${item.tfMap[t].rvol.toFixed(2)}x`).join(" · ")}</span>
+          <span class="tag ${s.rvol3 >= 1.4 ? "ok" : ""}">RVOL 3b: ${s.rvol3.toFixed(2)}x</span>
+          ${tbTag}
+          ${s.wickAbsorb ? '<span class="tag ok">Wick Serap</span>' : ''}
+          ${obTag}
+        </div>
+      </div>
+      <div>
+        <div class="metrics">
+          ${tfCells}
+          <span>Vol 24H<b>${formatUSDT(item.vol24)}</b></span>
+          <span>RSI 14 (${rsiTf.toUpperCase()})<b>${rsiVal != null ? rsiVal.toFixed(1) : "-"}</b></span>
+          <span>Depth Top-10 B/A<b>${ob ? `${formatUSDT(ob.bidUsd)} / ${formatUSDT(ob.askUsd)} (${ob.baRatio !== null ? ob.baRatio.toFixed(1) + "x" : "-"})` : "N/A"}</b></span>
+        </div>
+        <div class="price-line">Respons: <b>${[...new Set(tfsOrder.filter(t => item.tfMap[t]).map(t => item.tfMap[t].response))].join(" / ")}</b> &bull; Close: <b>${new Date(s.time).toLocaleTimeString("id-ID")}</b></div>
+        <div class="actions">
+          <a class="btn-link" href="${binUrl}" target="_blank" rel="noopener">Buka Binance ↗</a>
+          <a class="btn-link" href="${tvUrl}" target="_blank" rel="noopener">Chart TV ↗</a>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function exportCsv() {
+  if (!lastResults.length) return;
+  const rows = [["Symbol","Mode","Classification","Score","Vol Score","Acc Score","BTC Score","Dist Risk","Price USDT","24H %","Vol 24H USDT","Strongest TF","RVOL","RVOL 3b","Taker Buy %","Spread %","Bid Top10 USDT","Ask Top10 USDT","B/A Ratio","Candle Time ISO"]];
+  for (const x of lastResults) {
+    const r = x.res, s = x.tfMap[r.strongestTf], ob = x.ob;
+    rows.push([
+      x.symbol, x.mode, r.classification, r.score, r.volActivityScore, r.accumScore, r.trendBtcScore, r.distRisk,
+      x.price, x.chg24.toFixed(2), Math.round(x.vol24), r.strongestTf.toUpperCase(),
+      s.rvol.toFixed(2), s.rvol3.toFixed(2), s.takerBuyPct !== null ? s.takerBuyPct.toFixed(1) : "",
+      ob ? ob.spreadPct.toFixed(4) : "", ob ? Math.round(ob.bidUsd) : "", ob ? Math.round(ob.askUsd) : "",
+      ob && ob.baRatio !== null ? ob.baRatio.toFixed(2) : "", new Date(s.time).toISOString()
+    ]);
+  }
+  const csv = rows.map(r => r.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "binance-radar-v1.0.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function startBinanceScan() {
+  const mode = document.getElementById("mode").value;
+  const minVol = (parseFloat(document.getElementById("minVolM").value) || 0) * 1e6;
+  const minCandle = (parseFloat(document.getElementById("minCandleK").value) || 0) * 1e3;
+  const minChg = parseFloat(document.getElementById("minChg").value);
+  const maxChg = parseFloat(document.getElementById("maxChg").value);
+  const sortMode = document.getElementById("candidateSort").value;
+  const delay = Math.max(40, parseInt(document.getElementById("scanDelay").value, 10) || 120);
+  const maxCand = Math.min(200, Math.max(10, parseInt(document.getElementById("maxCandidates").value, 10) || 50));
+
+  const btn = document.getElementById("scanBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const statusEl = document.getElementById("status");
+  const progress = document.getElementById("scanProgress");
+
+  currentAbort = new AbortController();
+  scanRunning = true;
+  btn.disabled = true;
+  stopBtn.disabled = false;
+  progress.style.width = "0%";
+  lastResults = [];
+  document.getElementById("results").innerHTML = "";
+
+  try {
+    statusEl.textContent = "1/3 Mengambil daftar pair SPOT USDT & ticker 24H langsung dari Binance...";
+    const [validSet, tickers] = await Promise.all([
+      getValidUsdtSymbols(),
+      fetchJson(`${BINANCE_BASE}/ticker/24hr`, 8000, scanSignal())
+    ]);
+    if (scanSignal()?.aborted) throw new Error("Scan dihentikan.");
+    if (!Array.isArray(tickers) || !validSet.size) throw new Error("Gagal memuat data dari Binance API.");
+
+    const btc = tickers.find(t => t.symbol === "BTCUSDT");
+    if (btc) {
+      cachedBtcChg = parseFloat(btc.priceChangePercent);
+      const btcEl = document.getElementById("btcPill");
+      btcEl.textContent = `BTC/USDT: ${formatPrice(parseFloat(btc.lastPrice))} (${cachedBtcChg >= 0 ? "+" : ""}${cachedBtcChg.toFixed(2)}%)`;
+      btcEl.style.color = cachedBtcChg >= 0 ? "var(--green)" : "var(--red)";
+    }
+    document.getElementById("pairCountPill").textContent = `Pair USDT: ${validSet.size}`;
+
+    const pool = [];
+    for (const t of tickers) {
+      if (!validSet.has(t.symbol)) continue;
+      const vol24 = parseFloat(t.quoteVolume);
+      const price = parseFloat(t.lastPrice);
+      const chg24 = parseFloat(t.priceChangePercent);
+      if (!Number.isFinite(vol24) || !Number.isFinite(price) || price <= 0 || vol24 < minVol) continue;
+      if (!isNaN(minChg) && chg24 < minChg) continue;
+      if (!isNaN(maxChg) && chg24 > maxChg) continue;
+      pool.push({ symbol: t.symbol, price, chg24, vol24 });
+    }
+
+    if (sortMode === "mid_small") pool.sort((a, b) => a.vol24 - b.vol24);
+    else if (sortMode === "flat_base") pool.sort((a, b) => Math.abs(a.chg24) - Math.abs(b.chg24) || b.vol24 - a.vol24);
+    else pool.sort((a, b) => b.vol24 - a.vol24);
+
+    const candidates = pool.slice(0, maxCand);
+    if (!candidates.length) {
+      renderFiltered();
+      statusEl.textContent = `Tidak ada koin USDT yang lolos filter awal (dari ${validSet.size} pair).`;
+      return;
+    }
+
+    const tfs = mode === "spike" ? ["5m", "15m"] : ["15m", "1h", "4h", "1d"];
+    const found = [];
+    let done = 0;
+
+    await runWithConcurrency(candidates, 4, async (coin) => {
+      const bundles = await Promise.all(tfs.map(tf => fetchBinanceTf(coin.symbol, tf)));
+      if (scanSignal()?.aborted) return;
+      const tfMap = {};
+      tfs.forEach((tf, i) => tfMap[tf] = bundles[i]);
+      const res = scoreCoin(tfMap, mode, minCandle, cachedBtcChg);
+      if (res) found.push({ ...coin, mode, tfMap, res, ob: null });
+      done++;
+      progress.style.width = `${Math.round((done / candidates.length) * 100)}%`;
+      statusEl.textContent = `2/3 Memindai ${done}/${candidates.length} (${coin.symbol}) · lolos: ${found.length}`;
+    }, delay);
+
+    if (scanSignal()?.aborted) throw new Error("Scan dihentikan.");
+
+    if (found.length > 0) {
+      statusEl.textContent = `3/3 Mengecek spread & depth top-10 Binance pada ${found.length} kandidat...`;
+      await runWithConcurrency(found, 4, async (item) => {
+        const ob = await fetchOrderBook(item.symbol);
+        item.ob = ob;
+        if (ob) {
+          if (ob.spreadPct > 0.5) {
+            item.res.score = Math.max(0, Math.min(item.res.score - 10, 50));
+            item.res.rankPenalty = Math.max(item.res.rankPenalty, 15000);
+          } else if (ob.spreadPct <= 0.15 && ob.bidUsd >= 20000 && ob.askUsd >= 20000) {
+            item.res.score = Math.min(100, item.res.score + 2);
+          }
+          item.res.sortScore = item.res.score * 1000 + item.res.maxRvol * 10 + Math.log10(1 + item.res.maxQv) - item.res.rankPenalty;
+        }
+      }, 60);
+    }
+
+    found.sort((a, b) => b.res.sortScore - a.res.sortScore);
+    lastResults = found;
+    renderFiltered();
+    statusEl.textContent = `✅ Selesai! Ditemukan ${found.length} kandidat dari ${candidates.length} teratas (lolos filter awal: ${pool.length} dari ${validSet.size} pair SPOT USDT).`;
+  } catch (err) {
+    statusEl.textContent = (scanSignal()?.aborted ? "⏹️ " : "❌ ") + (err.message || "Gagal memindai Binance.");
+  } finally {
+    scanRunning = false;
+    btn.disabled = false;
+    stopBtn.disabled = true;
+    currentAbort = null;
+  }
+}
+</script>
+</body>
+</html>
